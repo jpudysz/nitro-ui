@@ -132,9 +132,7 @@ List extra [Rolldown plugins](https://rolldown.rs/apis/plugin-api) under `bundle
 }
 ```
 
-The module's default export receives `{ root, platform, mode }` and the options, and returns plugins, as `BundlerPluginFactory` from `nitro-ui-bundler` describes. Every build creates its own plugins: Debug and Release bundles, each platform on the dev server, and `nitro-ui test`. `platform` is `ios` or `android`, or undefined for a `bundle` run without `--platform`, and `mode` is `development` or `production`. App plugins run before NitroUI's, in the order listed. Files and folders a plugin adds with `this.addWatchFile` trigger an update on the dev server; watch a folder to pick up new files. Keep to the hooks Rollup and Vite also support, such as `resolveId`, `load` and `transform`. A `load` hook that turns another file type into JavaScript returns `moduleType: 'js'`.
-
-Packages resolve with the `nitro-ui` export condition, so a library can ship a NitroUI build under its usual name. List it before `import` and `default` in the package's `exports`. The app's `tsconfig.json` sets the same condition for types.
+[Bundler plugins](https://nitro-ui.com/docs/bundler-plugins) explains how to write a plugin and how a library ships a NitroUI build.
 
 ## Tests
 
