@@ -6,19 +6,7 @@ import type { LayoutStyleProps } from "./types/LayoutStyleProps";
 import type { View } from "./specs/View.nitro";
 import type { ColorValue } from "./ColorValue";
 
-/**
- * Props that other packages add to every component through declaration merging.
- * Only the types change: the renderer skips props that have no setter.
- * Declare them optional. A required prop fails type-checking of the renderer's own sources.
- *
- * ```ts
- * declare module "nitro-ui-renderer" {
- *   interface ViewPropsExtension {
- *     className?: string;
- *   }
- * }
- * ```
- */
+// Props other packages add to every component through declaration merging. Declare them optional.
 export interface ViewPropsExtension {}
 
 export type ViewProps<Background = ColorValue> = ViewPropsExtension & {
