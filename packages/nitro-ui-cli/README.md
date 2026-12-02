@@ -120,6 +120,20 @@ Debug builds load JavaScript from the dev server started by `bun run start`, wit
 
 Android variants default to `debug` and `release`. Set `android.project`, `android.module`, `android.debugVariant` or `android.releaseVariant` in `app.json` when customizing the native project, or pass `--variant <name>` for a build. The CLI reads APK paths and application IDs from Gradle build artifacts, including native application ID suffixes and product flavors. Release signing is configured in the app-owned Gradle project.
 
+### Bundler plugins
+
+List extra [Rolldown plugins](https://rolldown.rs/apis/plugin-api) under `bundler.plugins` in `app.json`. Each entry names a module, resolved from the app folder, with optional JSON options:
+
+```json
+{
+  "bundler": {
+    "plugins": ["./bundler/svg.ts", ["some-library/nitro-ui", { "verbose": true }]]
+  }
+}
+```
+
+The module's default export receives `{ root, platform, mode }` and the options, and returns plugins, as `BundlerPluginFactory` from `nitro-ui-bundler` describes. Every build creates its own plugins: Debug and Release bundles, each platform on the dev server, and `nitro-ui test`. `platform` is `ios` or `android`, or undefined for a `bundle` run without `--platform`, and `mode` is `development` or `production`. App plugins run before NitroUI's, in the order listed. Files and folders a plugin adds with `this.addWatchFile` trigger an update on the dev server; watch a folder to pick up new files. Keep to the hooks Rollup and Vite also support, such as `resolveId`, `load` and `transform`. A `load` hook that turns another file type into JavaScript returns `moduleType: 'js'`.
+
 ## Tests
 
 ```sh
