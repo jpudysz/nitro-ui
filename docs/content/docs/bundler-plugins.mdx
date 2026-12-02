@@ -3,7 +3,7 @@ title: Bundler plugins
 description: Add Rolldown plugins to your app's build, write one, and ship a NitroUI build of a library.
 ---
 
-NitroUI bundles your app with [Rolldown](https://rolldown.rs). You can add Rolldown plugins to every build: Debug and Release, the dev server on each platform, and `nitro-ui test`. Your plugins run before NitroUI's own.
+NitroUI bundles your app with [Rolldown](https://rolldown.rs). You can add Rolldown plugins to every build: Debug and Release, the dev server on each platform, and `nitro-ui test`.
 
 ## Add a plugin
 
@@ -63,7 +63,9 @@ The dev server updates the app only for files it watches. Call `this.addWatchFil
 
 ## Ship a NitroUI build of a library
 
-Packages resolve with the `nitro-ui` export condition. To give NitroUI apps their own entry, list `nitro-ui` before `import` and `default` in the package's `exports`.
+A library can include a separate JavaScript file for NitroUI apps. Point to it with a `nitro-ui` entry in the library's `exports`. When an app imports the library, NitroUI loads that file instead of the usual one.
+
+List `nitro-ui` before `import` and `default`. NitroUI uses the first entry that matches, and `import` matches too.
 
 ```json title="package.json"
 {
@@ -77,4 +79,4 @@ Packages resolve with the `nitro-ui` export condition. To give NitroUI apps thei
 }
 ```
 
-TypeScript in a NitroUI app resolves the same condition.
+TypeScript in a NitroUI app also reads the `nitro-ui` entry, so it finds the library's types the same way.
