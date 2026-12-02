@@ -78,6 +78,7 @@ const startEngine = async (platform: BundlePlatform, bundle: BundleState) => {
     ],
     platform: 'neutral',
     resolve: {
+      conditionNames: ['nitro-ui'],
       mainFields: ['module', 'main'],
     },
     onLog(level, log, handler) {

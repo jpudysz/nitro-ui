@@ -17,6 +17,7 @@ export function buildOptions(entry: string, options: BundleOptions): RolldownOpt
     plugins: [appPlugins(options.appPlugins, options.platform, mode), ...plugins, ...compiler, removeRuntimeImports()],
     platform: 'neutral',
     resolve: {
+      conditionNames: ['nitro-ui'],
       mainFields: ['module', 'main'],
     },
     transform: {
