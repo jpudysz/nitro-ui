@@ -13,9 +13,9 @@ import android.widget.Toolbar
 import androidx.activity.OnBackPressedCallback
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.doOnLayout
-import androidx.core.view.doOnNextLayout
 import androidx.fragment.app.FragmentContainerView
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
@@ -57,15 +57,7 @@ class ModalSheet : BottomSheetDialogFragment() {
     val context = requireContext()
     val root = LinearLayout(context)
     root.orientation = LinearLayout.VERTICAL
-    handle = BottomSheetDragHandleView(context)
-    val handleLayout = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-    handleLayout.gravity = Gravity.CENTER_HORIZONTAL
-    root.addView(handle, handleLayout)
-    toolbar = Toolbar(context)
-    val density = resources.displayMetrics.density
-    val toolbarHeight = (56 * density).toInt()
-    val toolbarLayout = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, toolbarHeight)
-    root.addView(toolbar, toolbarLayout)
+    addHeader(root)
     content = FragmentContainerView(context)
     content.id = View.generateViewId()
     val contentLayout = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
@@ -79,6 +71,42 @@ class ModalSheet : BottomSheetDialogFragment() {
     }
     updateHeader()
     return root
+  }
+
+  private fun addHeader(root: LinearLayout) {
+    val context = requireContext()
+    handle = BottomSheetDragHandleView(context)
+    val handleLayout = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+    handleLayout.gravity = Gravity.CENTER_HORIZONTAL
+    root.addView(handle, 0, handleLayout)
+    toolbar = Toolbar(context)
+    val toolbarHeight = (56 * resources.displayMetrics.density).toInt()
+    val toolbarLayout = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, toolbarHeight)
+    root.addView(toolbar, 1, toolbarLayout)
+  }
+
+  /** Takes the page color and system bar icon colors again and builds the grabber and header again, after a switch between light and dark mode changed the theme. */
+  fun updateTheme() {
+    val root = view as? LinearLayout ?: return
+    showPageColor()
+    updateSystemBars()
+    root.removeView(handle)
+    root.removeView(toolbar)
+    addHeader(root)
+    updateHeader()
+    updateSheet()
+  }
+
+  // The sheet's window keeps the icon colors of the mode it opened in. Material reads them and the sheet's color again with the window insets.
+  private fun updateSystemBars() {
+    val dialog = requireDialog()
+    val window = dialog.window ?: return
+    val activityWindow = requireActivity().window
+    val bars = WindowCompat.getInsetsController(window, window.decorView)
+    val activityBars = WindowCompat.getInsetsController(activityWindow, activityWindow.decorView)
+    bars.isAppearanceLightStatusBars = activityBars.isAppearanceLightStatusBars
+    bars.isAppearanceLightNavigationBars = activityBars.isAppearanceLightNavigationBars
+    ViewCompat.requestApplyInsets(dialog.findViewById(com.google.android.material.R.id.design_bottom_sheet)!!)
   }
 
   override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -95,17 +123,22 @@ class ModalSheet : BottomSheetDialogFragment() {
     val sheet = dialog.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)!!
     sheet.layoutParams.height = ViewGroup.LayoutParams.MATCH_PARENT
     dialog.behavior.setShouldRemoveExpandedCorners(false)
-    // The screen inside paints the page color, so the sheet uses it too and looks like one surface.
-    // The sheet also sits flat, because Material lightens a raised sheet's color in dark mode.
+    showPageColor()
+    updateSheet()
+    dialog.behavior.state = openingState()
+  }
+
+  // The screen inside paints the page color, so the sheet uses it too and looks like one surface.
+  // The sheet also sits flat, because Material lightens a raised sheet's color in dark mode.
+  private fun showPageColor() {
+    val sheet = requireDialog().findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)!!
     val color = MaterialColors.getColor(requireActivity(), android.R.attr.colorBackground, "ModalSheet")
-    sheet.doOnNextLayout {
+    sheet.doOnLayout {
       val background = it.background as MaterialShapeDrawable
       background.fillColor = ColorStateList.valueOf(color)
       background.elevation = 0f
       it.elevation = 0f
     }
-    updateSheet()
-    dialog.behavior.state = openingState()
   }
 
   /** Applies the screen's sheet heights, grabber and corners. */

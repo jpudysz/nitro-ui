@@ -5,6 +5,7 @@ import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
 import android.app.Activity
 import android.app.Dialog
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.BitmapShader
 import android.graphics.Canvas
@@ -37,6 +38,7 @@ import android.view.View
 import android.view.WindowManager
 import android.view.animation.AccelerateDecelerateInterpolator
 import android.view.animation.DecelerateInterpolator
+import androidx.core.util.Consumer
 import androidx.core.view.WindowCompat
 import androidx.core.view.doOnPreDraw
 import androidx.core.view.drawToBitmap
@@ -260,12 +262,23 @@ internal object ReloadAnimation {
     val created = ReloadSurface(activity)
     overlay = created
     activity.lifecycle.addObserver(object : DefaultLifecycleObserver {
-      override fun onDestroy(owner: LifecycleOwner) {
-        if (overlay === created) overlay = null
-        created.dispose()
+      override fun onDestroy(owner: LifecycleOwner) = close(created)
+    })
+    // Android takes the system bar icon colors from the hidden overlay, which keeps those of the mode it opened in, so a new mode closes it.
+    activity.addOnConfigurationChangedListener(object : Consumer<Configuration> {
+      override fun accept(value: Configuration) {
+        activity.removeOnConfigurationChangedListener(this)
+        close(created)
       }
     })
     return created
+  }
+
+  private fun close(created: ReloadSurface) {
+    if (overlay !== created) return
+    if (surface === created) cancel()
+    overlay = null
+    created.dispose()
   }
 
   /** Android reports the screen's corner radius from Android 12. */

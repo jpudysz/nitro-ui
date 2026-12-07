@@ -1,5 +1,6 @@
 package com.margelo.nitro.navigation
 
+import android.content.res.Configuration
 import android.view.View
 import android.widget.ImageView
 import androidx.activity.BackEventCompat
@@ -266,6 +267,14 @@ private constructor(
 
   override fun onActivityAttached(activity: FragmentActivity) {
     bindActivity()
+  }
+
+  // The headers and sheets keep the colors of their old theme through a switch between light and dark mode.
+  override fun onConfigurationChanged(configuration: Configuration) {
+    val cards = cards()
+    for (screen in cards) (screen.fragment.view as? NavigationStackScreenView)?.rebuildHeader()
+    updateScreenHeaders(cards)
+    for (sheet in presentedModals) sheet.updateTheme()
   }
 
   override fun onActivityDetached() {

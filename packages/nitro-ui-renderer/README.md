@@ -80,6 +80,10 @@ Outside components, `Appearance.getColorScheme()` returns the same value, and
 `getColorScheme()` throws when called before the app's first window is created,
 such as at the top level of a module.
 
+On Android, the Activity switches mode in place when its manifest entry has
+`android:configChanges="uiMode"`, as new projects do. Without the attribute,
+Android recreates the Activity for each switch.
+
 ## Splash screens
 
 The operating system displays the native launch screen before JavaScript starts.

@@ -1,11 +1,13 @@
 package com.margelo.nitroui.runtime
 
 import android.content.ComponentCallbacks2
+import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
 import android.view.View
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.res.ResourcesCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.doOnLayout
 import androidx.fragment.app.FragmentContainerView
@@ -54,6 +56,22 @@ open class NitroActivity : AppCompatActivity() {
         session.runtime?.setActive(true)
       }
     }
+  }
+
+  // With uiMode in android:configChanges, a switch between light and dark mode comes here instead of recreating the Activity.
+  override fun onConfigurationChanged(newConfig: Configuration) {
+    super.onConfigurationChanged(newConfig)
+    // AppCompat applies the theme again for a mode the app sets, but not for one the system sets.
+    ResourcesCompat.ThemeCompat.rebase(theme)
+    enableEdgeToEdge()
+    showThemeWindowBackground()
+    AndroidHost.changeConfiguration(this)
+  }
+
+  private fun showThemeWindowBackground() {
+    val attributes = obtainStyledAttributes(intArrayOf(android.R.attr.windowBackground))
+    window.setBackgroundDrawable(attributes.getDrawable(0))
+    attributes.recycle()
   }
 
   private fun start() {

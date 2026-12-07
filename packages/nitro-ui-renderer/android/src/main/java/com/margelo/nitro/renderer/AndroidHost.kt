@@ -2,6 +2,7 @@ package com.margelo.nitro.renderer
 
 import android.content.Context
 import android.content.MutableContextWrapper
+import android.content.res.Configuration
 import android.view.ViewGroup
 import androidx.fragment.app.FragmentActivity
 import java.util.WeakHashMap
@@ -10,6 +11,9 @@ interface ActivityAttachment {
   fun onActivityAttached(activity: FragmentActivity)
 
   fun onActivityDetached()
+
+  /** The Activity took a configuration change without being recreated, which it does for dark mode when its manifest entry handles `uiMode`. */
+  fun onConfigurationChanged(configuration: Configuration) {}
 }
 
 object AndroidHost {
@@ -64,16 +68,22 @@ object AndroidHost {
     this.reload = reload
     val density = content.resources.displayMetrics.density.toDouble()
     viewportSize = Size(content.width / density, content.height / density)
-    val current = buildList { for (attachment in attachments.keys) add(attachment) }
-    for (attachment in current) attachment.onActivityAttached(activity)
+    for (attachment in registeredAttachments()) attachment.onActivityAttached(activity)
   }
+
+  fun changeConfiguration(activity: FragmentActivity) {
+    if (currentActivity !== activity) return
+    val configuration = activity.resources.configuration
+    for (attachment in registeredAttachments()) attachment.onConfigurationChanged(configuration)
+  }
+
+  private fun registeredAttachments() = buildList { for (attachment in attachments.keys) add(attachment) }
 
   fun detach(activity: FragmentActivity, preserve: Boolean) {
     if (currentActivity !== activity) return
     keyboardDismissal?.close()
     keyboardDismissal = null
-    val current = buildList { for (attachment in attachments.keys) add(attachment) }
-    for (attachment in current) attachment.onActivityDetached()
+    for (attachment in registeredAttachments()) attachment.onActivityDetached()
     viewContext?.baseContext = activity.applicationContext
     reload = null
     currentRootContainer = null

@@ -16,15 +16,12 @@ import com.google.android.material.color.MaterialColors
 
 // Keep the fragment transition on its own view so app updates can still style the content.
 internal class NavigationStackScreenView(context: Context, val content: View) : LinearLayout(context) {
-  private val toolbar = Toolbar(context)
-  private val headerBackground =
-    MaterialColors.getColor(context, android.R.attr.colorBackground, "NavigationStackScreen")
+  private var toolbar = makeToolbar()
   private var navigationIconTint: Int? = null
   private var systemInsets = Insets.NONE
 
   init {
     orientation = VERTICAL
-    toolbar.visibility = GONE
     val toolbarHeight = (56 * resources.displayMetrics.density).toInt()
     addView(toolbar, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, toolbarHeight))
     addView(content, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
@@ -34,6 +31,22 @@ internal class NavigationStackScreenView(context: Context, val content: View) : 
       updatePadding()
       insets
     }
+  }
+
+  private fun makeToolbar(): Toolbar {
+    val toolbar = Toolbar(context)
+    toolbar.visibility = GONE
+    return toolbar
+  }
+
+  /** Builds the header again from the theme, which a switch between light and dark mode changed. It stays hidden until its next update. */
+  fun rebuildHeader() {
+    val replacement = makeToolbar()
+    removeView(toolbar)
+    addView(replacement, 0, toolbar.layoutParams)
+    toolbar = replacement
+    background = null
+    updatePadding()
   }
 
   fun updateHeader(
@@ -57,10 +70,13 @@ internal class NavigationStackScreenView(context: Context, val content: View) : 
     val visibility = if (shown) VISIBLE else GONE
     if (toolbar.visibility == visibility) return false
     toolbar.visibility = visibility
-    if (shown) setBackgroundColor(headerBackground) else background = null
+    if (shown) setBackgroundColor(headerBackground()) else background = null
     updatePadding()
     return true
   }
+
+  private fun headerBackground() =
+    MaterialColors.getColor(context, android.R.attr.colorBackground, "NavigationStackScreen")
 
   fun clearBackAction() {
     toolbar.setNavigationOnClickListener(null)

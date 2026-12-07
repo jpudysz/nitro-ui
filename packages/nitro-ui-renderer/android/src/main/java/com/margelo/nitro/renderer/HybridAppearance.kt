@@ -38,16 +38,20 @@ class HybridAppearance : HybridAppearanceSpec(), ActivityAttachment {
     AppCompatDelegate.setDefaultNightMode(mode)
   }
 
-  // Switching dark mode recreates the Activity, so the new Activity carries the new scheme.
-  override fun onActivityAttached(activity: FragmentActivity) {
-    val colorScheme = colorScheme(activity)
+  // An Activity that doesn't handle uiMode is recreated to switch dark mode, so the new Activity carries the new scheme.
+  override fun onActivityAttached(activity: FragmentActivity) = emitChange(activity)
+
+  override fun onActivityDetached() = Unit
+
+  override fun onConfigurationChanged(configuration: Configuration) = emitChange(AndroidHost.context)
+
+  private fun emitChange(context: Context) {
+    val colorScheme = colorScheme(context)
     if (colorScheme == lastColorScheme) return
     lastColorScheme = colorScheme
     val current = listeners.toList()
     for (listener in current) listener.callAndForget(colorScheme)
   }
-
-  override fun onActivityDetached() = Unit
 
   companion object : HybridAppearanceSpec.Companion {
     override fun constructor() = HybridAppearance()

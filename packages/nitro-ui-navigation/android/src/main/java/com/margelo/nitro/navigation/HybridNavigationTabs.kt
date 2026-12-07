@@ -1,6 +1,7 @@
 package com.margelo.nitro.navigation
 
 import android.content.Context
+import android.content.res.Configuration
 import android.view.ContextThemeWrapper
 import android.view.Menu
 import android.view.View
@@ -93,15 +94,21 @@ private constructor(
     updateScreens()
   }
 
-  // Switching dark mode recreates the Activity but keeps these tabs, so the bar is built again from the new theme.
+  // These tabs outlive a switch between light and dark mode, so the bar is built again from the new theme.
   override fun onActivityAttached(activity: FragmentActivity) {
+    rebuildBar()
+    bindFragment()
+  }
+
+  override fun onConfigurationChanged(configuration: Configuration) = rebuildBar()
+
+  private fun rebuildBar() {
     val replacement = makeBar(AndroidHost.context)
     container.removeView(bar)
     container.addView(replacement, bar.layoutParams)
     bar = replacement
     listenToBar()
     updateMenu()
-    bindFragment()
   }
 
   override fun onActivityDetached() {
@@ -249,7 +256,12 @@ private constructor(
     }
 
     private fun makeBar(context: Context): BottomNavigationView {
-      val theme = com.google.android.material.R.style.Theme_Material3_DayNight_NoActionBar
+      // TODO: Go back to Theme_Material3_DayNight_NoActionBar once AndroidX's ResourcesCompat stops returning the color lists it loaded
+      // before a switch between light and dark mode that kept the Activity. A theme for each mode keeps the two apart in its cache.
+      val nightMode = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+      val theme =
+        if (nightMode == Configuration.UI_MODE_NIGHT_YES) com.google.android.material.R.style.Theme_Material3_Dark_NoActionBar
+        else com.google.android.material.R.style.Theme_Material3_Light_NoActionBar
       return BottomNavigationView(ContextThemeWrapper(context, theme))
     }
   }

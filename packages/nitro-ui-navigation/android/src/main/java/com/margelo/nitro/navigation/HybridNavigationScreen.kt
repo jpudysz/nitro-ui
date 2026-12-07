@@ -1,6 +1,7 @@
 package com.margelo.nitro.navigation
 
 import android.content.Context
+import android.content.res.Configuration
 import android.graphics.drawable.Drawable
 import android.view.View
 import android.view.ViewGroup
@@ -96,10 +97,12 @@ class HybridNavigationScreen private constructor(private val controller: HybridV
     updateBackgroundColor(AndroidHost.context)
   }
 
-  // Switching dark mode recreates the Activity, and this screen moves to the new one with its old color, so it sets the color again.
+  // This screen keeps its old color through a switch between light and dark mode, so it sets the color again.
   override fun onActivityAttached(activity: FragmentActivity) = updateBackgroundColor(activity)
 
   override fun onActivityDetached() = Unit
+
+  override fun onConfigurationChanged(configuration: Configuration) = updateBackgroundColor(AndroidHost.context)
 
   private fun updateBackgroundColor(context: Context) {
     val argb = MaterialColors.getColor(context, android.R.attr.colorBackground, "NavigationScreen")
