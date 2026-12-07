@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import shutil
 import sys
+from xml.etree import ElementTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from suite_sources import suite_digest
@@ -85,9 +86,16 @@ xml.mkdir(parents=True, exist_ok=True)
   </domain-config>
 </network-security-config>
 """)
-(release / "AndroidManifest.xml").write_text("""<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+# The paint Activity takes configuration changes the way the app's own Activity does in this revision,
+# so a theme switch is measured the way apps built from it get one.
+android = "{http://schemas.android.com/apk/res/android}"
+activities = ElementTree.parse(app / "android/app/src/main/AndroidManifest.xml").iter("activity")
+main_activity = next(activity for activity in activities if activity.get(android + "name") == ".MainActivity")
+handled = main_activity.get(android + "configChanges")
+config_changes = "" if handled is None else f' android:configChanges="{handled}"'
+(release / "AndroidManifest.xml").write_text(f"""<manifest xmlns:android="http://schemas.android.com/apk/res/android">
   <application android:networkSecurityConfig="@xml/benchmark_network">
-    <activity android:name=".BenchmarkPaintActivity" android:exported="true" android:permission="android.permission.DUMP"
+    <activity android:name=".BenchmarkPaintActivity"{config_changes} android:exported="true" android:permission="android.permission.DUMP"
       android:theme="@style/NitroUIExampleLaunchTheme" />
     <receiver android:name=".BenchmarkInteraction" android:exported="true" android:permission="android.permission.DUMP" />
     <receiver android:name=".BenchmarkSnapshot" android:exported="true" android:permission="android.permission.DUMP" />

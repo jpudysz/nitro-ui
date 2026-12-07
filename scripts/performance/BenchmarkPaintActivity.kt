@@ -23,6 +23,25 @@ class BenchmarkPaintActivity : NitroActivity() {
     val startup = createdActivities == 0
     createdActivities += 1
     super.onCreate(savedInstanceState)
+    watchPaint(recreationStart ?: activityStart, startup)
+    recreationStart = null
+  }
+
+  // An Activity that handles uiMode switches theme here.
+  override fun onConfigurationChanged(newConfig: Configuration) {
+    val changeStart = System.nanoTime()
+    super.onConfigurationChanged(newConfig)
+    watchPaint(changeStart, false)
+  }
+
+  // One that doesn't is recreated, which starts by pausing it.
+  override fun onPause() {
+    if (isChangingConfigurations) recreationStart = System.nanoTime()
+    super.onPause()
+  }
+
+  private fun watchPaint(start: Long, startup: Boolean) {
+    stopObserving?.invoke()
     val root = window.decorView
     val observer = root.viewTreeObserver
     val night = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
@@ -67,10 +86,10 @@ class BenchmarkPaintActivity : NitroActivity() {
           val launch = checkNotNull(AnalyticsNativeSdk.getAppStartInfo())
           record("app.lcp", launch.startNanos, drawnAt, scheme)
         } else {
-          record("theme.firstDraw", activityStart, firstDraw, scheme)
-          record("theme.ready", activityStart, drawnAt, scheme)
+          record("theme.firstDraw", start, firstDraw, scheme)
+          record("theme.ready", start, drawnAt, scheme)
         }
-        completedPaintActivities += 1
+        completedPaints += 1
       }
     }
     stopObserving = {
@@ -114,7 +133,8 @@ class BenchmarkPaintActivity : NitroActivity() {
 
   companion object {
     private var createdActivities = 0
-    var completedPaintActivities = 0
+    private var recreationStart: Long? = null
+    var completedPaints = 0
       private set
   }
 }
